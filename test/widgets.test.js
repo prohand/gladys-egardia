@@ -2,70 +2,87 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
 import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { buildDiscoveredDevices } from '../src/devices/index.js';
-import { simulateLanSession } from '../src/devices/plug.js';
-import { DEMO_STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
-import { normalizeConfig } from '../src/config.js';
+import { EgardiaController } from '../src/controller.js';
+import { ALARM_STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
+import { createTestController } from './fake-panel.js';
 
-const gladys = createFakeGladys();
-const config = normalizeConfig();
-const demoStatus = WIDGETS[DEMO_STATUS_WIDGET];
+const widget = WIDGETS[ALARM_STATUS_WIDGET];
+const getContent = (controller) =>
+  widget.get(controller, { settings: {}, language: 'en', units: 'metric' });
+const statusOf = (content) => content.components.find((c) => c.type === 'status');
+const buttonsOf = (content) => content.components.filter((c) => c.type === 'button');
 
-// What the SDK passes to onWidgetGet, plus the config index.js adds.
-const getContent = (cfg = config) =>
-  demoStatus.get(gladys, { settings: {}, language: 'en', units: 'metric', config: cfg });
-
-test('the demo_status content is rendered exactly as sent', async () => {
+test('the alarm_status content is rendered exactly as sent', async () => {
+  const { controller } = await createTestController();
   // [] = nothing the core would drop, truncate or trim to the content budget.
-  assert.deepEqual(validateWidgetContent(await getContent()), []);
+  assert.deepEqual(validateWidgetContent(await getContent(controller)), []);
 });
 
-test('the degraded plug connection content is valid too', async () => {
-  simulateLanSession(false);
-  try {
-    const content = await getContent();
-    assert.deepEqual(validateWidgetContent(content), []);
-    const status = content.components.find((component) => component.type === 'status');
-    assert.ok(
-      status.items.some((item) => item.color === 'warning'),
-      'degraded shows a warning',
-    );
-  } finally {
-    simulateLanSession(true);
+test('the content shows the mode, the panel and the active sensors', async () => {
+  const { panel, controller } = await createTestController();
+  panel.mode = 'armed_away';
+  panel.sensors[0].state = 1;
+  await controller.refresh();
+  const content = await getContent(controller);
+  assert.deepEqual(validateWidgetContent(content), []);
+  const [mode, connection, active] = statusOf(content).items;
+  assert.equal(mode.value.en, 'Armed (away)');
+  assert.equal(mode.color, 'danger');
+  assert.equal(connection.value.en, 'Connected');
+  assert.equal(active.value, 'Front door');
+  for (const item of statusOf(content).items) {
+    for (const lang of ['en', 'fr', 'de', 'es']) {
+      assert.ok(item.label[lang], `label.${lang}`);
+    }
   }
 });
 
-test('the live tiles reference features the integration publishes', async () => {
-  const featureIds = new Set(
-    buildDiscoveredDevices(gladys, config).flatMap((device) =>
-      device.features.map((feature) => feature.external_id),
-    ),
+test('the buttons offer the other modes, and disarming asks first', async () => {
+  const { panel, controller } = await createTestController();
+  panel.mode = 'armed_away';
+  await controller.refresh();
+  const buttons = buttonsOf(await getContent(controller));
+  assert.deepEqual(
+    buttons.map((button) => button.action.key),
+    ['arm_home', 'disarm'],
   );
-  const liveTiles = (await getContent()).components.filter((c) => c.device_feature);
-  assert.ok(liveTiles.length > 0, 'the template demonstrates a device-bound tile');
-  for (const tile of liveTiles) {
-    assert.ok(featureIds.has(tile.device_feature), `unknown feature ${tile.device_feature}`);
-  }
+  assert.equal(buttons.find((b) => b.action.key === 'disarm').action.confirm, true);
 });
 
-test('every button action of the content is handled and answers a short toast', async () => {
-  const buttons = (await getContent()).components.filter((c) => c.type === 'button' && c.action);
-  assert.ok(buttons.length > 0, 'the template demonstrates a widget action');
-  for (const { action } of buttons) {
-    const message = await demoStatus.action(gladys, {
+test('an unreachable or unconfigured panel is a valid content too', async () => {
+  const { panel, controller } = await createTestController();
+  panel.fail = 'network';
+  await controller.refresh().catch(() => {});
+  const content = await getContent(controller);
+  assert.deepEqual(validateWidgetContent(content), []);
+  assert.equal(statusOf(content).items[1].value.en, 'Unreachable');
+
+  const unconfigured = new EgardiaController(createFakeGladys());
+  const empty = await getContent(unconfigured);
+  assert.deepEqual(validateWidgetContent(empty), []);
+  assert.equal(buttonsOf(empty).length, 0, 'no button without a panel');
+});
+
+test('every button action is handled and answers a short toast', async () => {
+  const { panel, controller } = await createTestController();
+  for (const { action } of buttonsOf(await getContent(controller))) {
+    const message = await widget.action(controller, {
       actionKey: action.key,
       params: action.params ?? {},
       settings: {},
-      config,
     });
-    assert.ok(message.en, 'the toast carries at least the mandatory `en` text');
-    assert.ok(message.en.length <= 200, 'toasts are capped at 200 characters');
+    for (const lang of ['en', 'fr', 'de', 'es']) {
+      assert.ok(message[lang] && message[lang].length <= 200, `toast.${lang}`);
+    }
   }
+  controller.stop();
+  assert.deepEqual(panel.commands, ['armed_away', 'armed_home']);
 });
 
 test('an unknown widget action fails, so the user sees the error', async () => {
+  const { controller } = await createTestController();
   await assert.rejects(
-    demoStatus.action(gladys, { actionKey: 'unknown', params: {}, settings: {}, config }),
+    widget.action(controller, { actionKey: 'unknown', params: {}, settings: {} }),
     /Unknown widget action/,
   );
 });

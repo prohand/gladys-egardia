@@ -19,6 +19,9 @@ Include, when you can:
 - what an attacker can do, and the steps to reproduce it;
 - the log lines that help (remove tokens, passwords and addresses first).
 
+Never share the user name and password of your Egardia panel: nobody needs them to
+investigate a report.
+
 The fix ships as a new version of the integration, and the advisory is published
 once users can update.
 

@@ -1,41 +1,50 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
+// Scene actions (manifest `scene_actions`), registered by index.js with
+// `gladys.onSceneAction(key, ...)`. Each handler receives the RESOLVED fields
+// and resolves the declared `outputs`. The scene TRIGGERS are fired by the
+// controller (src/controller.js) when it observes a change on the panel.
 //
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
-// `gladys.onSceneAction(key, ...)`.
-//
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
-//
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// A command sent by a scene never fires `alarm_mode_changed` (see
+// COMMAND_ECHO_MS in src/controller.js): a scene bound to that event cannot
+// loop through the integration.
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
+import { errorReason } from './egardia.js';
 
 const logger = createLogger({ name: 'scenes' });
 
 export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
+  // Arm or disarm the alarm. Throwing fails this action only: the scene logs
+  // it and continues.
+  async set_alarm_mode(controller, fields) {
+    logger.info(`Scene action set_alarm_mode <- ${fields.mode}`);
+    const mode = await controller.setMode(fields.mode);
+    return { mode };
+  },
+
+  // Read the panel now and hand its state to the following actions. A panel
+  // that does not answer is an output, not a failure: the scene author gates
+  // on `reachable`.
+  async refresh_status(controller) {
+    logger.info('Scene action refresh_status');
+    try {
+      const snapshot = await controller.refresh();
+      return {
+        reachable: true,
+        mode: snapshot.mode ?? '',
+        armed: snapshot.mode !== null && snapshot.mode !== 'disarmed',
+        active_sensors: snapshot.activeSensors.length,
+        error: '',
+      };
+    } catch (err) {
+      return {
+        reachable: false,
+        mode: '',
+        armed: false,
+        active_sensors: 0,
+        error: errorReason(err),
+      };
+    }
   },
 };
