@@ -13,5 +13,22 @@ the notes of the version's GitHub Release.
 ### Added
 
 - First version of the Egardia integration, created from the Gladys JavaScript template.
+- Local connection to the Egardia / Woonveilig panel (GATE-01, GATE-02, GATE-03, WV-1716) through its web
+  interface: address, port, credentials, panel version and refresh interval in the configuration.
+- "Egardia alarm" device: alarm mode (disarmed, armed away, armed home) and an "Armed" switch, both controllable.
+- One device per door contact (opening) and per infrared sensor (motion) of the panel.
+- "Test the connection" action in the Configuration screen.
+- Scene triggers: alarm mode changed, sensor activated, panel unreachable.
+- Scene actions: arm / disarm the alarm, read the alarm.
+- "Egardia alarm" dashboard widget: mode, panel connection, active sensors, arm and disarm buttons.
+- Documentation in English, French, German and Spanish, and a cover image.
+
+### Changed
+
+- `@gladysassistant/integration-sdk` checked at its latest version (0.16.1).
+
+### Removed
+
+- The template's demo devices, weather example (Open-Meteo) and their manifest entries.
 
 [Unreleased]: https://github.com/prohand/gladys-egardia/commits/main

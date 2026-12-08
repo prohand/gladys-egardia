@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="534" viewBox="0 0 800 534">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b3d6e"/>
+      <stop offset="1" stop-color="#062440"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f8ad6"/>
+      <stop offset="1" stop-color="#0f5c9c"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="534" fill="url(#bg)"/>
+  <!-- Soft signal waves behind the shield -->
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="10">
+    <circle cx="210" cy="250" r="150"/>
+    <circle cx="210" cy="250" r="200"/>
+    <circle cx="210" cy="250" r="250"/>
+  </g>
+  <!-- Shield -->
+  <path d="M210 110 L310 150 V245 C310 315 266 365 210 392 C154 365 110 315 110 245 V150 Z"
+        fill="url(#shield)" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+  <!-- Padlock -->
+  <path d="M182 238 V212 a28 28 0 0 1 56 0 V238" fill="none" stroke="#ffffff" stroke-width="12"
+        stroke-linecap="round"/>
+  <rect x="166" y="236" width="88" height="70" rx="12" fill="#ffffff"/>
+  <circle cx="210" cy="263" r="10" fill="#0f5c9c"/>
+  <rect x="205" y="266" width="10" height="22" rx="4" fill="#0f5c9c"/>
+  <!-- Alert dot -->
+  <circle cx="300" cy="140" r="22" fill="#f28c28" stroke="#062440" stroke-width="6"/>
+  <!-- Name -->
+  <text x="380" y="262" font-family="Helvetica, Arial, sans-serif" font-size="92" font-weight="700"
+        fill="#ffffff">Egardia</text>
+  <rect x="384" y="306" width="120" height="8" rx="4" fill="#f28c28"/>
+  <text x="384" y="356" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="#cfe3f5">Alarm · Local · Gladys</text>
+</svg>

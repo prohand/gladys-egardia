@@ -10,36 +10,56 @@
 // rest of the code never has to deal with `undefined`.
 // -----------------------------------------------------------------------------
 
+import { PANEL_VERSIONS } from './egardia.js';
+
 // Defaults: they MUST stay consistent with the `default` values declared in the
-// `config_schema` of the manifest.
+// `config_schema` of the manifest (checked by test/manifest.test.js).
 export const DEFAULT_CONFIG = {
-  latitude: 48.8566, // Paris
-  longitude: 2.3522,
-  unit: 'celsius', // 'celsius' | 'fahrenheit'
-  // Seconds between two reads of the polled sensors. Gladys polls at most once
-  // a minute: slower intervals are applied by skipping polls (see
-  // createPoller in src/devices/index.js).
-  poll_frequency: 300,
-  // Reserved key (NOT in config_schema): because the manifest declares both
-  // 'local' and 'cloud' in its `transports` field, Gladys shows a standard
-  // "Prefer the local connection" toggle and sends the user's choice here.
-  // Read-only for the integration; defaults to true.
-  GLADYS_PREFER_LOCAL: true,
+  host: '',
+  port: 80,
+  username: '',
+  password: '',
+  version: 'GATE-01',
+  // Seconds between two reads of the panel (own timer, see src/controller.js).
+  poll_frequency: 30,
 };
+
+// Bounds of `poll_frequency`, as in the manifest.
+export const MIN_POLL_SECONDS = 10;
+export const MAX_POLL_SECONDS = 3600;
+
+function toNumber(value, fallback) {
+  const number = Number(value);
+  return value === '' || value === null || value === undefined || !Number.isFinite(number)
+    ? fallback
+    : number;
+}
 
 /**
  * Merge the user config with the defaults.
  * @param {Record<string, unknown>} raw config returned by the SDK
  */
 export function normalizeConfig(raw = {}) {
+  const version = String(raw.version ?? DEFAULT_CONFIG.version).toUpperCase();
+  const port = toNumber(raw.port, DEFAULT_CONFIG.port);
+  const pollFrequency = toNumber(raw.poll_frequency, DEFAULT_CONFIG.poll_frequency);
   return {
     ...DEFAULT_CONFIG,
     ...raw,
-    // Force the types: config may arrive as strings from a form.
-    latitude: Number(raw.latitude ?? DEFAULT_CONFIG.latitude),
-    longitude: Number(raw.longitude ?? DEFAULT_CONFIG.longitude),
-    poll_frequency: Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency),
-    // The preference is a boolean; anything but an explicit false means true.
-    GLADYS_PREFER_LOCAL: raw.GLADYS_PREFER_LOCAL !== false,
+    // Users paste "http://192.168.1.20/" as often as "192.168.1.20".
+    host: String(raw.host ?? '')
+      .trim()
+      .replace(/^https?:\/\//i, '')
+      .replace(/\/.*$/, ''),
+    username: String(raw.username ?? ''),
+    password: String(raw.password ?? ''),
+    port: Number.isInteger(port) && port > 0 && port < 65536 ? port : DEFAULT_CONFIG.port,
+    version: PANEL_VERSIONS.includes(version) ? version : DEFAULT_CONFIG.version,
+    poll_frequency: Math.min(Math.max(pollFrequency, MIN_POLL_SECONDS), MAX_POLL_SECONDS),
   };
+}
+
+/** True once the fields needed to reach the panel are filled in. */
+export function isConfigured(config) {
+  return Boolean(config.host && config.username && config.password);
 }
