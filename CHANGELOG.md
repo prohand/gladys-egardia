@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-20
+
 ### Changed
 
 - Declared the countries where Egardia / Woonveilig is sold (`countries`: NL,
@@ -40,5 +42,6 @@ the notes of the version's GitHub Release.
 
 - The template's demo devices, weather example (Open-Meteo) and their manifest entries.
 
-[Unreleased]: https://github.com/prohand/gladys-egardia/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/prohand/gladys-egardia/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/prohand/gladys-egardia/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/prohand/gladys-egardia/releases/tag/v1.1.0
