@@ -10,6 +10,13 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Changed
+
+- Declared the countries where Egardia / Woonveilig is sold (`countries`: NL,
+  BE, LU, DE, AT, CH, FR): the Gladys catalog of an instance located elsewhere
+  no longer lists it in its browse views (the search still finds it). Requires
+  Gladys 5.3.0 or later.
+
 ## [1.1.0] - 2026-12-08
 
 ### Added
