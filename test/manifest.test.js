@@ -231,3 +231,15 @@ test('the panel is reached on the local network only', () => {
   // has no GLADYS_PREFER_LOCAL to read.
   assert.deepEqual(manifest.transports, ['local']);
 });
+
+test('declaring catalog countries requires Gladys >= 5.3.0', () => {
+  // The Netherlands, Belgium, Luxembourg, Germany, Austria, Switzerland and
+  // France: the catalog of an instance located elsewhere hides the
+  // integration from its browse views (the search still finds it). Older
+  // cores reject the field as unknown, hence the minimum version.
+  assert.deepEqual(manifest.countries, ['NL', 'BE', 'LU', 'DE', 'AT', 'CH', 'FR']);
+  assert.ok(
+    isAtLeast(minGladysVersion(), [5, 3, 0]),
+    `countries requires gladys_version >= 5.3.0, got "${manifest.gladys_version}"`,
+  );
+});
