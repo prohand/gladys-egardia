@@ -1,6 +1,6 @@
 {
   "name": "gladys-egardia",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Egardia / Woonveilig alarm integration for Gladys Assistant (local network).",
   "type": "module",
